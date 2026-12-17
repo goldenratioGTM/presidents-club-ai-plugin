@@ -7,9 +7,23 @@ DIST="$ROOT/dist"
 VERSION="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['version'])" "$ROOT/.claude-plugin/plugin.json")"
 rm -rf "$DIST"; mkdir -p "$DIST"
 STAGE="$(mktemp -d)"
-rsync -a --exclude .git --exclude dist --exclude scripts --exclude .gitignore --exclude .DS_Store \
-  --exclude .claude-plugin/marketplace.json "$ROOT/" "$STAGE/$NAME/"
+# Leading slashes anchor these to the repo root. An unanchored "scripts" also dropped every
+# skill's own scripts/ folder (second-brain-setup's vault_commit.sh, the to-do digest's ledger).
+rsync -a --exclude /.git --exclude /dist --exclude /scripts --exclude /.gitignore --exclude .DS_Store \
+  --exclude __pycache__ --exclude /.claude-plugin/marketplace.json "$ROOT/" "$STAGE/$NAME/"
 (cd "$STAGE" && zip -qrX "$DIST/$NAME.zip" "$NAME")
+# Every skill file must be in the upload zip.
+python3 - "$ROOT" "$NAME" "$DIST/$NAME.zip" <<'PY'
+import os, sys, zipfile
+root, name, z = sys.argv[1:4]
+want = {f"{name}/{os.path.relpath(os.path.join(d, f), root)}"
+        for d, _, fs in os.walk(os.path.join(root, "skills")) for f in fs
+        if f != ".DS_Store" and "__pycache__" not in d}
+missing = sorted(want - set(zipfile.ZipFile(z).namelist()))
+if missing:
+    sys.exit("build: skill files missing from the zip:\n  " + "\n  ".join(missing))
+print(f"build: all {len(want)} skill files are in {os.path.basename(z)}")
+PY
 S="$STAGE/second-brain-starter"; mkdir -p "$S/claude"
 cp -R "$ROOT/skills" "$S/claude/skills"
 find "$S" -name .DS_Store -delete

@@ -18,7 +18,7 @@ settings before you start (step 1 below).
 | `market-scan` | Weekdays, 6:31 AM | A dated digest of the market or regulatory changes your buyers care about |
 | `weekly-rep-call-review` | Mondays, 7:33 AM | One private coaching message on last week's calls, graded on the rubric for each call type |
 | `quiet-deals-alert` | Mondays, 8:03 AM | Your late-stage deals with no reply in 10+ business days, what changed since last week, and a next step for each |
-| `daily-todo-digest` | Weekdays, 8:17 AM | To-dos you promised on yesterday's calls and email, in your task app |
+| `daily-todo-digest` | Weekdays, 8:17 AM | To-dos you promised on yesterday's calls and email, in your task app; ones your sent mail or calls show done are closed for you, with the link |
 | `accounts-refresh` | Tuesdays, 8:29 AM | One high-level page per account in your book |
 | `exposure-play` | Weekdays, 8:41 AM (ships off) | Three drafted emails to the economic buyer on each single-threaded demo-stage deal |
 | `competitive-refresh` | Mondays, 8:53 AM | Competitor pages updated when pricing, positioning or ownership changes |

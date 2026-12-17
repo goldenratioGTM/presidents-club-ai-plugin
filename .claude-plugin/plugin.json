@@ -1,7 +1,7 @@
 {
   "name": "presidents-club-ai-plugin",
   "displayName": "President's Club AI Plugin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Eleven skills for one AE or SDR: routines that read the rep's own calls, deals, email and accounts on a schedule and deliver their to-dos, quiet deals, second-buyer email drafts, a weekly call review, account pages, competitor changes and market changes, privately to the rep. Includes setup skills for the rules, the rep's second brain and the schedule, and an agent dashboard that checks every routine left its output. For Claude Team and Enterprise.",
   "author": {
     "name": "Golden Ratio GTM",
