@@ -120,7 +120,10 @@ Fill this in once. Routines read it instead of carrying their own copies.
 **AI plan:** `<Team or Enterprise>`. This plugin supports only those two. `schedule-routines` picks
 each task's model from it (section 12).
 
-**CRM:** `<Salesforce | HubSpot | Attio | ...>`
+**CRM:** `<Salesforce | HubSpot | Attio | ... | sheet <spreadsheet id> | csv <Drive file ids>>`. With no
+CRM, `references/crm-sources.md` says how to choose (Attio is the suggested CRM), what a Google Sheet
+or CSV must hold, the column map to record below, and which routines run, run in part or skip on a
+sheet. A run on a sheet makes the checks in its section 3 and reports missing and stale data.
 
 | Concept | Field or id |
 |---|---|
@@ -376,7 +379,11 @@ When run by the rep rather than a schedule:
 2. Ask which routines the rep wants, then use section 10 to list only the settings those routines
    need that are still unfilled, including their rows in the routine settings table in section 6.
    Skip everything else; it can be filled in later.
-3. Look up what you can before asking: the rep's own CRM member id and chat user id by their email,
+3. **CRM source.** If no CRM connector answers, follow section 1 of `references/crm-sources.md`:
+   ask what they use, suggest Attio, or map a Google Sheet or a CSV in Drive. With a sheet, read its
+   headers, record the column map in section 3, run the section 3 checks once and show the rep
+   which routines will run, run in part or skip. Never invent a missing column or value.
+   Then look up what you can before asking: the rep's own CRM member id and chat user id by their email,
    the CRM's objects and fields, the company status field and its options, deal stages in order,
    how a subscription is recorded. A rep's CRM account often cannot read field settings. If a lookup
    is refused, say so and ask the rep for the value, or suggest they ask whoever runs the CRM.

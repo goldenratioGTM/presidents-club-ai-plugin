@@ -12,13 +12,13 @@ and they only act on the rep's own deals, calls and mail.
 
 | Role | What the routines need from it | Used by | Common options |
 |---|---|---|---|
-| **CRM** (required) | The rep's deals with stage, type, owner and close date; companies with a relationship status; people; the member list. Read-only by default. | weekly-rep-call-review, quiet-deals-alert, accounts-refresh, exposure-play; daily-todo-digest only if its tasks go to the CRM | Salesforce, HubSpot, Attio, Pipedrive, Zoho CRM, Close, Dynamics 365 |
+| **CRM** (required, or a sheet) | The rep's deals with stage, type, owner and close date; companies with a relationship status; people; the member list. Read-only by default. With no CRM, a Google Sheet or a CSV in Google Drive with Companies, People and Deals tabs; some routines run in part or skip, see `skills/gtm-rules/references/crm-sources.md`. | weekly-rep-call-review, quiet-deals-alert, accounts-refresh, exposure-play; daily-todo-digest only if its tasks go to the CRM | Salesforce, HubSpot, Attio (suggested if you have none), Pipedrive, Zoho CRM, Close, Dynamics 365; Google Sheets |
 | **Call recorder** (required) | List the rep's recordings in a window, fetch a transcript with speakers, link a recording to a company. | daily-todo-digest, weekly-rep-call-review, accounts-refresh | Gong, Fathom, Zoom, Chorus, Fireflies, Otter, Granola, Attio call recordings, Avoma |
 | **Email** (required for three routines) | Search the rep's sent and received mail, read a thread, save a draft. | daily-todo-digest, quiet-deals-alert, exposure-play | Gmail, Outlook / Microsoft 365 |
 | **Calendar** (required for one routine) | Meetings held and booked with an account. | quiet-deals-alert | Google Calendar, Outlook |
 | **Second brain** (required for four routines) | A private git repo of Markdown that runs clone, read, write and push. | accounts-refresh, competitive-refresh, market-scan, exposure-play (processed list) | A private GitHub repo, written by Claude Code (Claude's GitHub connector only reads). Setup walks you through it |
 | **Web search** (required for scans) | Search and fetch public pages with dates. | market-scan, competitive-refresh, exposure-play | Built-in web search |
-| **Task app** (required for the to-do digest) | A place to drop the rep's to-dos through an API, and to search open tasks by text so a to-do is never added twice. | daily-todo-digest | Asana, Todoist, Linear, Microsoft To Do, Notion, the CRM's task list |
+| **Task app** (required for the to-do digest) | A place to drop the rep's to-dos through an API; to find items including done ones, mark them done and hold a link, so the digest never adds a to-do twice and closes finished ones itself. Setup tests each and can create a list in Notion or Google Sheets if the rep has none; see `skills/daily-todo-digest/references/destinations.md`. | daily-todo-digest | Asana, Todoist, Linear, Microsoft To Do, Notion, the CRM's task list |
 | **Docs** (required for the call review) | A private doc the rep owns, for their coaching ledger. | weekly-rep-call-review | Google Docs, Microsoft Word, Notion |
 | **Dialer / sales engagement** (optional) | The rep's outbound call recordings; sequence status for a contact; email verification. | weekly-rep-call-review, quiet-deals-alert, exposure-play | Apollo, Outreach, Salesloft, Orum, Nooks, Aircall |
 | **Chat tool** (optional) | A DM to the rep themselves; read an internal alerts channel. Without one, each report is the scheduled run's own result. | all, for delivery; market-scan, for alerts; agent-dashboard, to read past reports | Slack, Microsoft Teams, Google Chat |
@@ -52,5 +52,5 @@ Scheduled runs have nobody watching. Give each connector the narrowest setting t
 - Email: read, plus saving drafts for `exposure-play`. No routine sends email in draft mode.
 - Chat tool: posting only to the rep's own DM.
 - Docs: edit only the rep's own coaching-ledger doc.
-- Task app: add to and search the rep's own list.
+- Task app: add to, search and mark done on the rep's own list.
 - Second brain: push.
