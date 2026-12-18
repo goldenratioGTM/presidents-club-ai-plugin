@@ -23,7 +23,8 @@ def run(ledger=None, candidates=None, evidence=None, sources=None, caps=None, to
     return tl.plan({"today": today, "ledger": copy.deepcopy(ledger or []),
                     "candidates": copy.deepcopy(candidates or []), "evidence": evidence or [],
                     "sources": SOURCES_OK if sources is None else sources,
-                    "destination_caps": CAPS_FULL if caps is None else caps})
+                    "destination_caps": CAPS_FULL if caps is None else caps,
+                    "first_run": not ledger})
 
 
 def ledger_after(candidates, today="2026-12-16", **kw):
@@ -369,6 +370,19 @@ class RepeatOutage(unittest.TestCase):
         self.assertEqual(len({e["id"] for e in second["ledger"]}), 2)
         third = run(ledger=second["ledger"], sources={"email": "failed"}, today="2026-12-11")
         self.assertEqual(third["create"], [])
+
+
+class EmptyLedger(unittest.TestCase):
+    """An empty ledger passed by mistake would add every known item a second time."""
+
+    def test_missing_or_empty_ledger_is_refused(self):
+        for doc in ({}, {"ledger": []}, {"ledger": None}):
+            with self.assertRaises(SystemExit):
+                tl.plan(dict(doc, today="2026-12-17", candidates=[cand()], sources=SOURCES_OK,
+                             destination_caps=CAPS_FULL))
+
+    def test_first_run_may_start_empty(self):
+        self.assertEqual(len(run(candidates=[cand()])["create"]), 1)
 
 
 class Pruning(unittest.TestCase):

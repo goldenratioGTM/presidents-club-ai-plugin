@@ -76,6 +76,7 @@ destination where the destination can hold one.
 | A source is not configured | Named once in the finish line. Items it would prove stay open. |
 | The destination cannot mark tasks done | Item set to done_unsynced in the ledger, so it is never recreated. The summary lists it under "Tick these" with the evidence link for 7 days. The task stays open in the app. |
 | The destination cannot hold a link | Closes the task; the link stays in the ledger and in the run summary. |
+| The ledger comes back empty | The script refuses it. Read it again. Set `first_run` to true only when it truly has no rows, as on the setup test run. |
 | No ledger can be read | Write nothing new. One line: "Ledger unreadable: no items added to avoid duplicates." |
 
 ## Migrating from version 1

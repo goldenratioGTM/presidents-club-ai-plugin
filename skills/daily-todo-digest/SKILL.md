@@ -69,6 +69,7 @@ ledger: <destination | sheet id + tab | none>
 
 1. **Window**, in the rep's time zone: from 08:17 yesterday (Monday: from 08:17 Friday) to now.
 2. **Load the ledger** from where the config says. If it cannot be read, add nothing this run.
+   If it comes back empty, read it again; pass `first_run: true` only when it truly has no rows.
 3. **Calls** from each configured source where the rep was a speaker, recorder or invitee. Read the
    transcripts; a tool's own action-item list only points to candidates. Merge the same meeting seen
    in two tools (start within 10 minutes, overlapping attendees). Skip calls under 2 minutes and voicemail.

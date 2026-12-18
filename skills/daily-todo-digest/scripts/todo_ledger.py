@@ -8,6 +8,7 @@ inputs, this script decides, and the run carries out the plan.
 Input:
   today            "YYYY-MM-DD"
   ledger           every item the digest has ever issued for this person, open or closed
+  first_run        true only when the saved ledger was read and truly has no rows
   candidates       to-dos extracted in this run's window, each with said_on (YYYY-MM-DD)
   evidence         completion evidence found for open ledger items
   sources          {"email": "ok" | "failed" | "not_configured", ...}
@@ -256,7 +257,10 @@ def judge(entry, items):
 
 def plan(doc):
     today = doc["today"]
-    ledger = [load_entry(e) for e in doc.get("ledger", [])]
+    if not doc.get("ledger") and not doc.get("first_run"):
+        sys.exit("The ledger is missing or empty, so every known item would be added again. Load the saved "
+                 "ledger. Only if you read it back and it truly has no rows, set first_run to true.")
+    ledger = [load_entry(e) for e in doc.get("ledger") or []]
     caps = doc.get("destination_caps", {})
     sources = doc.get("sources", {})
     out = {"ledger_version": LEDGER_VERSION, "create": [], "skip": [], "ambiguous": [],
