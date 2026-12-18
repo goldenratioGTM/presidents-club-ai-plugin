@@ -21,7 +21,8 @@ A ledger sheet is a Google Sheet with one tab `Ledger` and these columns, in ord
 `id, key, aliases, status, created, closed, kind, title, for_whom, counterparty_email, source_type,
 source_id, source_url, object_terms, due_date, priority, evidence_url, dest_ref`. A Notion database
 uses the same names as properties, with Status as a status property (Open, Done, Done unsynced,
-Dropped) and `evidence_url` and `source_url` as URL properties.
+Dropped) and `evidence_url` and `source_url` as URL properties. Write dates as `YYYY-MM-DD` and lists
+(`aliases`, `object_terms`) as one cell separated by `; `. For a reconnect item, `source_id` is the tool.
 
 ## Setup: when they have no task destination
 

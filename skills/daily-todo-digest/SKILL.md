@@ -78,7 +78,7 @@ ledger: <destination | sheet id + tab | none>
    check"), a direct ask of them, an inbound email awaiting their reply, a deliverable assigned to them
    on a call. Not: what others committed to, FYIs, CCs where someone else owns the ask, anything already
    closed later in the thread or call. When unsure, leave it out. For each, keep the verbatim quote,
-   the counterparty's email, 1 to 3 object terms and the fields below.
+   the date it was said, the counterparty's email, 1 to 3 object terms and the fields below.
 
 | field | rule |
 |---|---|
@@ -108,7 +108,7 @@ ledger: <destination | sheet id + tab | none>
 Section 11 of `gtm-rules` covers sign-ins, empty results, limits and delivery. The problems most likely here:
 
 - **A call source or mail fails.** One "Reconnect <tool>" item, kept open until the tool reads
-  again. It is never added twice.
+  again. It is added once per outage.
 - **The same to-do keeps coming back.** Check the ledger is being saved after each run; a run that
   cannot save it must say so in its first line.
 - **Something was closed that was not done.** Reopen it in the app and set its ledger status to

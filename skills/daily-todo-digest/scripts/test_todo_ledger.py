@@ -263,6 +263,114 @@ class MissingConnectors(unittest.TestCase):
         self.assertTrue(any("No completion source" in l for l in out["limitations"]))
 
 
+class WordForms(unittest.TestCase):
+    def test_saved_terms_still_match_on_the_next_run(self):
+        for noun in ("access process", "business cases", "invoices", "pricing", "addresses"):
+            led = ledger_after([cand(object_terms=[noun])])
+            out = run(ledger=led, candidates=[cand(object_terms=[noun], quote="other words, same thing")])
+            self.assertEqual(out["create"], [], noun)
+            self.assertEqual(len(out["skip"]), 1, noun)
+
+    def test_singular_and_plural_match(self):
+        for one, many in (("invoice", "invoices"), ("policy", "policies"), ("box", "boxes"),
+                          ("note", "notes"), ("process", "processes"), ("report", "reports")):
+            self.assertEqual(tl.terms(one), tl.terms(many))
+
+    def test_numbers_tell_two_documents_apart(self):
+        self.assertNotEqual(tl.terms("SOC 1"), tl.terms("SOC 2"))
+        led = ledger_after([cand(object_terms=["SOC 1"])])
+        out = run(ledger=led, candidates=[cand(object_terms=["SOC 2"], quote="and the SOC 2")])
+        self.assertEqual(out["skip"], [])
+
+
+class NewRequestAfterClosing(unittest.TestCase):
+    def closed(self):
+        led = ledger_after([cand(source_type="email", source_id="t-1")], today="2026-11-30")
+        led[0]["status"], led[0]["closed"] = "done", "2026-12-01"
+        return led
+
+    def again(self, **kw):
+        return cand(source_type="email", source_id="t-1", **kw)
+
+    def test_later_ask_in_the_same_thread_is_surfaced(self):
+        out = run(ledger=self.closed(), candidates=[
+            self.again(quote="Please send the updated report", said_on="2026-12-16")])
+        self.assertEqual((out["create"], out["skip"]), ([], []))
+        self.assertEqual(len(out["ambiguous"]), 1)
+
+    def test_same_words_said_again_later_are_surfaced(self):
+        out = run(ledger=self.closed(), candidates=[self.again(said_on="2026-12-16")])
+        self.assertEqual(out["skip"], [])
+        self.assertEqual(len(out["ambiguous"]), 1)
+
+    def test_old_words_reread_after_closing_are_skipped(self):
+        out = run(ledger=self.closed(), candidates=[
+            self.again(quote="I'll get you that report", said_on="2026-11-30")])
+        self.assertEqual((out["create"], out["ambiguous"]), ([], []))
+        self.assertEqual(len(out["skip"]), 1)
+
+    def test_reworded_without_a_date_is_surfaced_not_dropped(self):
+        out = run(ledger=self.closed(), candidates=[self.again(quote="I'll get you that report")])
+        self.assertEqual(len(out["ambiguous"]), 1)
+
+
+class SamePerson(unittest.TestCase):
+    def test_name_only_on_the_call_then_address_in_email(self):
+        led = ledger_after([cand(counterparty_email=None)])
+        out = run(ledger=led, candidates=[cand(source_type="email", source_id="t-2", quote="sending it")])
+        self.assertEqual(out["create"], [])
+        self.assertEqual(len(out["skip"]), 1)
+
+    def test_partial_name_is_surfaced_not_merged(self):
+        led = ledger_after([cand(counterparty_email=None, for_whom="Dana, Acme")])
+        out = run(ledger=led, candidates=[cand(source_type="email", source_id="t-2", quote="sending it")])
+        self.assertEqual((out["create"], out["skip"]), ([], []))
+        self.assertEqual(len(out["ambiguous"]), 1)
+
+
+class LedgerFromASheet(unittest.TestCase):
+    """A sheet returns every cell as text, blank cells as "", and only the documented columns."""
+    COLUMNS = ("id key aliases status created closed kind title for_whom counterparty_email source_type "
+               "source_id source_url object_terms due_date priority evidence_url dest_ref").split()
+
+    def sheet(self, ledger):
+        def cell(v):
+            return "; ".join(v) if isinstance(v, list) else ("" if v is None else str(v))
+        return [{c: cell(e.get(c)) for c in self.COLUMNS} for e in ledger]
+
+    def test_round_trip_matches_reworded_and_aliased_items(self):
+        led = ledger_after([cand()])
+        changed = cand(quote="Yeah, I'll get you that security report.")
+        led = self.sheet(run(ledger=self.sheet(led), candidates=[changed])["ledger"])
+        out = run(ledger=led, candidates=[cand(), changed])
+        self.assertEqual(out["create"], [])
+        self.assertEqual([s["reason"] for s in out["skip"]], ["same source and same words"] * 2)
+
+    def test_reconnect_item_still_closes(self):
+        led = self.sheet(run(sources={"email": "failed"})["ledger"])
+        self.assertEqual(len(run(ledger=led, sources={"email": "ok"})["close"]), 1)
+
+    def test_blank_or_odd_dates_do_not_crash(self):
+        for value in ("", None, "12/15/2026", "2026-12-15T08:17:00Z"):
+            led = ledger_after([cand(source_id="call-1")])
+            led[0]["created"] = value
+            out = run(ledger=led, candidates=[cand(source_type="email", source_id="t-3", quote="sending it")])
+            self.assertEqual(out["create"], [], value)
+            led[0].update(status="done_unsynced", closed=value)
+            self.assertEqual(len(run(ledger=led, caps=CAPS_NO_DONE)["ledger"]), 1, value)
+
+
+class RepeatOutage(unittest.TestCase):
+    def test_a_second_outage_gets_its_own_reminder(self):
+        led = run(sources={"email": "failed"}, today="2026-12-01")["ledger"]
+        led = run(ledger=led, sources={"email": "ok"}, today="2026-12-02")["ledger"]
+        second = run(ledger=led, sources={"email": "failed"}, today="2026-12-10")
+        self.assertEqual(len(second["create"]), 1)
+        self.assertEqual(len({e["id"] for e in second["ledger"]}), 2)
+        third = run(ledger=second["ledger"], sources={"email": "failed"}, today="2026-12-11")
+        self.assertEqual(third["create"], [])
+
+
 class Pruning(unittest.TestCase):
     def test_open_items_are_never_pruned_closed_ones_after_180_days(self):
         led = open_item() + ledger_after([cand(source_id="call-9", quote="I'll share the roadmap",

@@ -10,17 +10,19 @@ rules by hand and say so in the finish line.
 
 | Field | Rule |
 |---|---|
-| key | `<source_type>:<thread, call or message id>:<8 hex>`, where the 8 hex are the first 8 of the sha1 of the **verbatim source words** that made the commitment (lower case, punctuation and extra spaces removed). Never built from the generated title, so a reworded title keeps its key. |
+| key | `<source_type>:<thread, call or message id>:<8 hex>`, where the 8 hex are the first 8 of the sha1 of the **verbatim source words** that made the commitment (lower case, each run of anything but a-z and 0-9 turned into one space). Never built from the generated title, so a reworded title keeps its key. |
 | id | First 8 hex of the sha1 of the key. Shown as the tag `[td-<id>]` on every item. |
 | aliases | Keys of later sightings judged to be the same commitment. A rerun then matches exactly. |
 | counterparty_email | The person the to-do is for, from the source headers or attendee list. Never guessed. |
 | object_terms | 1 to 3 nouns naming the deliverable ("security report", "SOC 2"). |
+| said_on | On each new candidate only: the date the words were written or spoken, from the message or call itself, as YYYY-MM-DD. It tells a new request from an old one read again. |
 | kind | commitment, ask, reply (an inbound email awaiting their reply), deliverable, or reconnect. |
 | status | open, done, done_unsynced (proved done; the destination could not be ticked), dropped. |
 | evidence_url, closed | Set when an item is closed. Kept for 180 days after closing. Open items are never pruned. |
 
-A failed source gets one item per tool, key `system:reconnect:<tool>`, which stays open until the
-tool reads again and then closes itself. Never one per day.
+A failed source gets one item per outage, key `system:reconnect:<tool>`, which stays open until the
+tool reads again and then closes itself. Never one per day. If the tool breaks again later, that is a
+new item.
 
 ## Dedupe: checked against the whole ledger, closed items included
 
@@ -29,9 +31,15 @@ In order, first match wins:
 1. **Exact**: the key or an alias is already in the ledger, in any status. Skip.
 2. **Same source, reworded**: same thread or call, and the object terms overlap by half or more.
    Skip and record the new key as an alias.
-3. **Same person, another source, within 21 days**: same counterparty, object terms overlap by 60
+
+   For 1 and 2, when the ledger item is closed and the words are dated on or after the day it closed,
+   this may be a new request in an old thread: surface it as ambiguous. Do the same for a reworded
+   match to a closed item when said_on is missing.
+3. **Same person, another source, within 21 days**: same counterparty (same email, or the same name
+   when one side has no email), object terms overlap by 60
    percent or more. If the ledger item is open, skip and alias it. If it is closed, this may be a
-   new request: surface it as ambiguous.
+   new request: surface it as ambiguous. A partial name ("Dana, Acme" and "Dana Lee, Acme") is also
+   ambiguous.
 4. **Partly similar** (same source 25 to 50 percent, or same person 40 to 60 percent): do not
    create. List it under "Check these" with both links so the person can add it in one step.
 5. Otherwise create it.

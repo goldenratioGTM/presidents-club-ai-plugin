@@ -9,7 +9,7 @@ Everything goes to you and only you. No routine posts to a team channel, message
 reads a teammate's deals.
 
 **For Claude Team and Enterprise accounts only.** Your organization's Claude admin turns on a few
-settings before you start (step 1 below).
+settings before you start (step 2 below).
 
 ## What's inside
 
@@ -31,20 +31,24 @@ Times are your own time zone.
 
 ## Install
 
-1. **Ask your Claude admin (an Owner) to turn on these settings** in Organization settings:
+1. **Download two files** from the
+   [latest release](https://github.com/goldenratioGTM/presidents-club-ai-plugin/releases/latest): `presidents-club-ai-plugin.zip` (the plugin)
+   and `presidents-club-ai-plugin-second-brain-starter.zip` (only for routines that save notes). Use these, not the
+   green **Code** button's zip, which is laid out differently.
+2. **Ask your Claude admin (an Owner) to turn on these settings** in Organization settings:
    - **Plugins & skills > Policy:** Skills, and Cloud code execution and file creation.
    - **Capabilities > Remote sessions:** Scheduled tasks. On Enterprise, your role also needs the
      scheduled-tasks permission.
    - **Cowork**, if your organization has it off.
    - The connectors you need (`CONNECTORS.md`), if your organization only allows connectors an
      admin has added.
-2. **Install the plugin** for yourself at **Customize > Plugins > Add > Upload plugin** and pick
+3. **Install the plugin** for yourself at **Customize > Plugins > Add > Upload plugin** and pick
    `presidents-club-ai-plugin.zip` (keep it zipped). This works if your admin allows members to
    upload plugins. If not, your admin uploads it at **Organization settings > Plugins & skills > Add
    > Upload a plugin** and sets it to **Available to install**, never Installed by default: one
    purchase covers one named rep. Menu names vary a little between accounts.
-3. **Connect your tools** in Claude (see `CONNECTORS.md`): CRM and call recorder at minimum.
-4. **Say "set me up".** Claude asks which routines you want, reads what it can from your CRM and
+4. **Connect your tools** in Claude (see `CONNECTORS.md`): CRM and call recorder at minimum.
+5. **Say "set me up".** Claude asks which routines you want, reads what it can from your CRM and
    asks only what it can't. It sends one test message to your own Slack DM, if you use Slack.
    Routines that need no GitHub go first, so your first reports arrive on day one. GitHub comes
    later and only if you want the routines that save notes: say "set up my second brain" and Claude
@@ -65,14 +69,15 @@ If a step goes wrong, `SETUP-HELP.md` has a prompt to copy for each problem, so 
 Golden Ratio can give your organization a private copy of this plugin's GitHub repository instead
 of a zip. Then updates reach you without anyone re-uploading a file.
 
-1. Your admin turns on the settings in step 1 above.
+1. Your admin turns on the settings in step 2 above.
 2. Your Claude Owner goes to **Organization settings > Plugins & skills > Add > Sync from GitHub**,
    connects GitHub, picks your copy of the repository, and installs the Claude GitHub app on it if
    asked.
 3. Turn on **Sync automatically**, and set the plugin to **Available to install**.
 
 When Golden Ratio releases an update, your copy receives it (on a fork, select **Sync fork** on
-GitHub) and Claude picks it up on the next sync. The second-brain starter still comes as a zip.
+GitHub) and Claude picks it up on the next sync. The second-brain starter still comes as a zip, on the
+same release page.
 
 ## The second-buyer play
 

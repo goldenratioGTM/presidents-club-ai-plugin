@@ -8,7 +8,7 @@ inputs, this script decides, and the run carries out the plan.
 Input:
   today            "YYYY-MM-DD"
   ledger           every item the digest has ever issued for this person, open or closed
-  candidates       to-dos extracted in this run's window
+  candidates       to-dos extracted in this run's window, each with said_on (YYYY-MM-DD)
   evidence         completion evidence found for open ledger items
   sources          {"email": "ok" | "failed" | "not_configured", ...}
   destination_caps {"mark_done": bool, "store_evidence": bool}
@@ -53,17 +53,25 @@ def normalize_text(text):
 
 
 def stem(word):
-    for suffix in ("ing", "ed", "es", "s"):
+    """Fold plural and verb endings so "invoice" and "invoices" agree."""
+    if len(word) > 4 and word.endswith("ies"):
+        word = word[:-3] + "y"
+    elif len(word) > 4 and word.endswith(("sses", "xes", "ches", "shes")):
+        word = word[:-2]
+    elif len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        word = word[:-1]
+    for suffix in ("ing", "ed"):
         if len(word) > len(suffix) + 2 and word.endswith(suffix):
-            return word[: -len(suffix)]
-    return word
+            word = word[: -len(suffix)]
+            break
+    return word[:-1] if len(word) > 3 and word.endswith("e") else word
 
 
 def terms(*texts):
     out = set()
     for t in texts:
         for w in normalize_text(t).split():
-            if w not in STOPWORDS and len(w) > 1:
+            if w not in STOPWORDS and (len(w) > 1 or w.isdigit()):
                 out.add(stem(w))
     return out
 
@@ -88,8 +96,17 @@ def item_id(key):
     return sha1(key)[:8]
 
 
+def as_list(value):
+    """A sheet returns lists as text: accept "a; b", a JSON array or a real list."""
+    if isinstance(value, str):
+        if value.strip().startswith("["):
+            return json.loads(value)
+        return [v.strip() for v in value.split(";") if v.strip()]
+    return list(value) if isinstance(value, (list, tuple)) else [str(value)] if value else []
+
+
 def item_terms(x):
-    given = x.get("object_terms")
+    given = as_list(x.get("object_terms"))
     if given:
         return terms(" ".join(given))
     return terms(x.get("title", ""))
@@ -101,29 +118,76 @@ def jaccard(a, b):
     return len(a & b) / len(a | b)
 
 
-def counterparty(x):
-    email = (x.get("counterparty_email") or "").strip().lower()
-    if email:
-        return "email:" + email
-    who = normalize_text(x.get("for_whom") or "")
-    return "name:" + who if who else ""
+def same_person(a, b):
+    """Return "yes", "maybe" or "no". A call often gives only a name, an email an address."""
+    mail_a, mail_b = [(x.get("counterparty_email") or "").strip().lower() for x in (a, b)]
+    if mail_a and mail_a == mail_b:
+        return "yes"
+    name_a, name_b = [set(normalize_text(x.get("for_whom")).split()) for x in (a, b)]
+    if not name_a or not name_b:
+        return "no"
+    if name_a == name_b:
+        return "maybe" if mail_a and mail_b else "yes"
+    if not (mail_a and mail_b) and (name_a <= name_b or name_b <= name_a):
+        return "maybe"
+    return "no"
+
+
+def to_date(value):
+    """A date, or None when the cell is blank or not in YYYY-MM-DD form."""
+    try:
+        return date.fromisoformat(str(value or "")[:10])
+    except ValueError:
+        return None
 
 
 def days_between(a, b):
-    return abs((date.fromisoformat(b) - date.fromisoformat(a)).days)
+    """Days apart, or 0 when either date is unknown, so an undated item counts as recent."""
+    a, b = to_date(a), to_date(b)
+    return abs((b - a).days) if a and b else 0
+
+
+def new_since_closed(candidate, entry):
+    """True, False, or None when a date is missing and nobody can tell."""
+    said, closed = to_date(candidate.get("said_on")), to_date(entry.get("closed"))
+    return said >= closed if said and closed else None
+
+
+def load_entry(e):
+    e = dict(e)
+    e["aliases"] = as_list(e.get("aliases"))
+    e["object_terms"] = as_list(e.get("object_terms"))
+    e["status"] = normalize_text(e.get("status") or "open").replace(" ", "_")
+    e["id"] = e.get("id") or item_id(e["key"])
+    return e
+
+
+def reconnect_key(tool, ledger):
+    """One key per outage: a tool that breaks again after being fixed gets a new reminder."""
+    base = key = build_key({"kind": "reconnect", "tool": tool})
+    used, n = {e["key"] for e in ledger}, 2
+    while key in used:
+        key, n = "%s:%d" % (base, n), n + 1
+    return key
 
 
 def match(candidate, ledger):
     """Return (decision, entry, score, reason). decision: exact | same | ambiguous | none."""
-    key = build_key(candidate)
-    for e in ledger:
-        if key == e["key"] or key in e.get("aliases", []):
-            return "exact", e, 1.0, "same source and same words"
     if candidate.get("kind") == "reconnect":
+        for e in ledger:
+            if e.get("kind") == "reconnect" and e["source_id"] == candidate["source_id"] and e["status"] == "open":
+                return "exact", e, 1.0, "already waiting for this tool to be reconnected"
         return "none", None, 0.0, ""
-    cand_terms = item_terms(candidate)
-    cand_who = counterparty(candidate)
+    key = build_key(candidate)
     best = ("none", None, 0.0, "")
+    repeated = "said after that item was closed: a new request?"
+    for e in ledger:
+        if key == e["key"] or key in e["aliases"]:
+            if e["status"] in CLOSED and new_since_closed(candidate, e):
+                best = ("ambiguous", e, 1.0, repeated)
+                continue
+            return "exact", e, 1.0, "same source and same words"
+    cand_terms = item_terms(candidate)
     for e in ledger:
         if e.get("kind") == "reconnect":
             continue
@@ -132,21 +196,24 @@ def match(candidate, ledger):
             candidate["source_type"], candidate["source_id"])
         if same_source:
             if score >= SAME_SOURCE_MATCH:
-                found = ("same", e, score, "same source, wording changed")
+                if e["status"] in CLOSED and new_since_closed(candidate, e) is not False:
+                    found = ("ambiguous", e, score, repeated)
+                else:
+                    found = ("same", e, score, "same source, wording changed")
             elif score >= SAME_SOURCE_AMBIGUOUS:
                 found = ("ambiguous", e, score, "same source, partly similar action")
             else:
                 continue
         else:
-            if not cand_who or cand_who != counterparty(e):
-                continue
-            recent = days_between(e["created"], candidate.get("seen", e["created"])) <= CROSS_SOURCE_DAYS
-            if not recent:
+            person = same_person(candidate, e)
+            if person == "no" or days_between(e.get("created"), candidate.get("seen")) > CROSS_SOURCE_DAYS:
                 continue
             if score >= CROSS_SOURCE_MATCH:
                 if e["status"] in CLOSED:
                     found = ("ambiguous", e, score,
                              "same person and action as a closed item: a repeat or a new request")
+                elif person == "maybe":
+                    found = ("ambiguous", e, score, "same action, probably the same person")
                 else:
                     found = ("same", e, score, "same person and action, raised again elsewhere")
             elif score >= CROSS_SOURCE_AMBIGUOUS:
@@ -189,7 +256,7 @@ def judge(entry, items):
 
 def plan(doc):
     today = doc["today"]
-    ledger = [dict(e) for e in doc.get("ledger", [])]
+    ledger = [load_entry(e) for e in doc.get("ledger", [])]
     caps = doc.get("destination_caps", {})
     sources = doc.get("sources", {})
     out = {"ledger_version": LEDGER_VERSION, "create": [], "skip": [], "ambiguous": [],
@@ -204,7 +271,7 @@ def plan(doc):
                 "source_type": "system", "source_id": tool, "seen": today})
         elif state == "ok":
             for e in ledger:
-                if e.get("kind") == "reconnect" and e.get("tool") == tool and e["status"] == "open":
+                if e.get("kind") == "reconnect" and e["source_id"] == tool and e["status"] == "open":
                     doc.setdefault("evidence", []).append({
                         "ledger_id": e["id"], "kind": "source_read_ok", "after_commitment": True,
                         "url": "", "note": "%s read on %s" % (tool, today)})
@@ -248,9 +315,9 @@ def plan(doc):
     for c in doc.get("candidates", []):
         c.setdefault("seen", today)
         decision, e, score, reason = match(c, ledger)
-        key = build_key(c)
+        key = reconnect_key(c["tool"], ledger) if c.get("kind") == "reconnect" else build_key(c)
         if decision in ("exact", "same"):
-            if decision == "same" and key not in e.setdefault("aliases", []):
+            if decision == "same" and key not in e["aliases"]:
                 e["aliases"].append(key)
             out["skip"].append({"title": c.get("title"), "matched_id": e["id"],
                                 "matched_status": e["status"], "reason": reason, "score": round(score, 2)})
@@ -266,10 +333,8 @@ def plan(doc):
                "source_type": c["source_type"], "source_id": c["source_id"],
                "source_url": c.get("source_url"), "for_whom": c.get("for_whom"),
                "counterparty_email": c.get("counterparty_email"),
-               "object_terms": sorted(item_terms(c)), "due_date": c.get("due_date"),
+               "object_terms": as_list(c.get("object_terms")), "due_date": c.get("due_date"),
                "priority": c.get("priority", "Medium")}
-        if c.get("kind") == "reconnect":
-            new["tool"] = c["tool"]
         ledger.append(new)
         out["create"].append({k: new[k] for k in (
             "id", "key", "title", "for_whom", "due_date", "priority", "source_url")})

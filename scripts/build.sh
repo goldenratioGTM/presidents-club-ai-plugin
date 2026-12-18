@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NAME=presidents-club-ai-plugin
 DIST="$ROOT/dist"
 VERSION="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['version'])" "$ROOT/.claude-plugin/plugin.json")"
+(cd "$ROOT/skills/daily-todo-digest/scripts" && python3 -B -m unittest -q test_todo_ledger)
 rm -rf "$DIST"; mkdir -p "$DIST"
 STAGE="$(mktemp -d)"
 # Leading slashes anchor these to the repo root. An unanchored "scripts" also dropped every
