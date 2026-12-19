@@ -16,8 +16,8 @@ Only your Claude admin can fix this. Send them this list:
 1. Organization settings > Plugins & skills > Policy: turn on **Skills** and **Cloud code execution
    and file creation**. To let members upload plugins themselves, turn on member-created plugins too.
 2. Or upload it for you: Organization settings > Plugins & skills > Add > Upload a plugin, pick
-   `presidents-club-ai-plugin.zip`, and set access to **Available to install**. One purchase covers
-   one named rep, so not Installed by default.
+   `presidents-club-ai-plugin.zip`, and set access to **Available to install**. Each rep
+   then installs it and runs their own setup.
 3. Cowork must be on for the organization.
 
 Upload the zip as it came. Don't unzip it first.

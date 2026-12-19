@@ -45,8 +45,8 @@ Times are your own time zone.
 3. **Install the plugin** for yourself at **Customize > Plugins > Add > Upload plugin** and pick
    `presidents-club-ai-plugin.zip` (keep it zipped). This works if your admin allows members to
    upload plugins. If not, your admin uploads it at **Organization settings > Plugins & skills > Add
-   > Upload a plugin** and sets it to **Available to install**, never Installed by default: one
-   purchase covers one named rep. Menu names vary a little between accounts.
+   > Upload a plugin** and sets it to **Available to install**, so each rep who wants it installs it
+   and runs their own setup. Menu names vary a little between accounts.
 4. **Connect your tools** in Claude (see `CONNECTORS.md`): CRM and call recorder at minimum.
 5. **Say "set me up".** Claude asks which routines you want, reads what it can from your CRM and
    asks only what it can't. It sends one test message to your own Slack DM, if you use Slack.
@@ -66,18 +66,18 @@ If a step goes wrong, `SETUP-HELP.md` has a prompt to copy for each problem, so 
 
 ## Install from GitHub (for an organization)
 
-Golden Ratio can give your organization a private copy of this plugin's GitHub repository instead
-of a zip. Then updates reach you without anyone re-uploading a file.
+Most people should use the zip above. If your Claude Owner prefers to sync plugins from GitHub, Claude
+accepts only private or internal repositories, so your organization needs its own private copy.
 
 1. Your admin turns on the settings in step 2 above.
-2. Your Claude Owner goes to **Organization settings > Plugins & skills > Add > Sync from GitHub**,
-   connects GitHub, picks your copy of the repository, and installs the Claude GitHub app on it if
-   asked.
-3. Turn on **Sync automatically**, and set the plugin to **Available to install**.
+2. Copy this repository into a new private one at github.com/new/import. A fork won't work, because a
+   fork of a public repository is public too.
+3. Your Claude Owner goes to **Organization settings > Plugins & skills > Add > Sync from GitHub**,
+   connects GitHub, picks the private copy, and installs the Claude GitHub app on it if asked.
+4. Set the plugin to **Available to install**.
 
-When Golden Ratio releases an update, your copy receives it (on a fork, select **Sync fork** on
-GitHub) and Claude picks it up on the next sync. The second-brain starter still comes as a zip, on the
-same release page.
+A private copy does not update itself. When a new release comes out, copy the new version into it. The
+second-brain starter still comes as a zip, on the release page.
 
 ## The second-buyer play
 
@@ -95,6 +95,6 @@ coaching-ledger doc and your second brain repo. Sequence mode, which ships off, 
 in a sequence that emails them. The second brain never holds transcripts, names of people at your
 accounts, deal values, pricing or your coaching. This plugin stores nothing itself.
 
-Licensed to one named rep per purchase. See `LICENSE`.
+Free to use, edit and share. Not for resale. See `LICENSE`.
 
 Made by Golden Ratio GTM.
